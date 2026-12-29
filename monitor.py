@@ -25,19 +25,33 @@ class PresenceMonitor:
         self.last_alert = None
         self.check_started = None
 
+    def reset_challenge(self, now):
+        """Start a fresh liveness challenge while keeping the eye baseline."""
+        self.liveness.reset(full=False)
+        self.check_started = now
+        self.state = "CHECKING"
+        self.since = now
+        self.last_alert = None
+
+    def remaining(self, now):
+        """Seconds left before CHECKING becomes UNVERIFIED."""
+        if self.check_started is None:
+            return CHALLENGE_LIMIT
+        return max(0.0, CHALLENGE_LIMIT - (now - self.check_started))
+
     def update(self, now, camera_ok, face_found, points=None, on_phone=False):
         """Return (finished episode or None, alert text or None)."""
         live = self.liveness
         if not camera_ok or not face_found or on_phone:
             state = ("CAMERA_OFF" if not camera_ok
                      else "AWAY" if not face_found else "PHONE")
-            live.reset()
+            live.reset(full=False)
             self.check_started = None
         else:
             if points is not None:
                 live.update(now, points)
             if live.verified and now - live.last_blink >= REVERIFY_AFTER:
-                live.reset()
+                live.reset(full=False)
             if live.verified:
                 state, self.check_started = "PRESENT", None
             else:

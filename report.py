@@ -1,8 +1,9 @@
 """Total time per problem, from logs/events.csv."""
 import csv
 from collections import defaultdict
+from pathlib import Path
 
-from app import LOG_FILE
+LOG_FILE = Path("logs") / "events.csv"
 
 
 def main():

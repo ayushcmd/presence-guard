@@ -77,13 +77,13 @@ PresenceGuard/
 
 ## Usage
 
-Run `python app.py`, type your name, and press `q` in the video window to quit.
+Run `python app.py`, type your name, press `R` to retry the liveness check if needed, and press `Q` in the video window to quit.
 
 ## Testing
 
-Run `python -m unittest`. The 8 tests use synthetic face points, not a camera.
+Run `python -m unittest`. The 16 tests use synthetic face points, not a camera.
 
-In a simulation, one photo of a face on a phone was tilted by up to 45 degrees. The nose measure changed by at most 0.025, while a head turn requires 0.13.
+In a simulation, one photo of a face on a phone was tilted by up to 35–45 degrees. The nose measure changed by at most 0.057, while a head turn requires 0.10.
 
 | Manual check | Expected | Result |
 |---|---|---|
@@ -92,7 +92,7 @@ In a simulation, one photo of a face on a phone was tilted by up to 45 degrees. 
 | Leave the frame for 10 seconds | AWAY alert | Not yet tested |
 | Cover the camera for 10 seconds | CAMERA_OFF alert | Not yet tested |
 
-The screen shows a `depth` value during the challenge. If a real head turn never passes, lower `MIN_DEPTH` or `TURN` in `liveness.py`.
+The screen shows live `face`, `eye`, `nose`, `turn`, and `depth` feedback with a progress bar during the challenge. Press `R` to restart the challenge at any time. If a real head turn never passes, lower `MIN_DEPTH` or `TURN` in `liveness.py`.
 
 ## Limitations
 
