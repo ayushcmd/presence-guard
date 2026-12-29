@@ -1,6 +1,8 @@
+![PresenceGuard banner](assets/banner.svg)
+
 # PresenceGuard
 
-A lightweight webcam presence monitor for online meetings and classes. It gives a spoken alert, using the participant's name, when that person is not visible.
+A lightweight webcam monitor for online meetings and classes. It checks that a live person is in front of the camera and speaks an alert, using the participant's name, when not.
 
 ## Author
 
@@ -20,46 +22,48 @@ To notice these situations automatically, announce them by name, and keep a simp
 
 ## Features
 
-| State | Meaning | When the alert is spoken |
+| State | Meaning | Spoken alert |
 |---|---|---|
-| CHECKING | New face, waiting for a blink | No alert |
-| PRESENT | A face is visible and has blinked | No alert |
+| CHECKING | Waiting for the liveness challenge | None |
+| PRESENT | Challenge passed | None |
+| UNVERIFIED | Challenge not passed in 15 seconds, possibly a photo | At once |
+| PHONE | Face inside a detected mobile phone | After 3 seconds |
 | AWAY | No face in the frame | After 10 seconds |
 | CAMERA_OFF | Frame is dark, frozen or unreadable | After 10 seconds |
-| PHONE | The face is inside a detected mobile phone | After 3 seconds |
-| STILL | No blink: 10 seconds for a new face, 15 seconds after that | When the limit is reached |
 
-Alerts repeat every 30 seconds while the problem continues. Finished episodes are saved to `logs/events.csv`.
+Alerts repeat every 30 seconds. Finished problem episodes are saved to `logs/events.csv`, and `python report.py` totals them.
 
 ## How it works
 
-```
-Webcam -> OpenCV frame -> dark or frozen check -> MediaPipe Face Mesh
-       -> eye aspect ratio (blink) -> state logic -> voice alert and CSV log
-```
+![Processing flow](assets/flow.svg)
 
-The eye aspect ratio compares the height of an eye with its width. It drops when the eye closes; a drop followed by a rise counts as one blink.
+1. **Blink:** look straight and blink. Slow blinks, or blinks while the head is moving, are ignored.
+2. **Head turn:** turn left or right, chosen at random, as shown on screen.
+3. **Depth check:** a homography (flat-surface transform) is fitted between the frontal and turned landmarks. A flat picture fits it closely; a head with depth fits less well.
+4. **Continuity:** a sudden jump or size change of the face restarts verification, as does 30 seconds without a blink.
 
 ## Tech stack
 
 | Tool | Use |
 |---|---|
 | Python 3.11 | Language |
-| OpenCV | Camera capture and display |
-| MediaPipe | Face landmarks and phone detection (EfficientDet-Lite0, pre-trained) |
-| NumPy | Frame checks |
+| OpenCV | Camera, display, homography |
+| MediaPipe | Face landmarks and phone detection (pre-trained) |
+| NumPy | Geometry |
 | pyttsx3 | Offline text to speech |
-| csv (standard library) | Event log |
 
 ## Project structure
 
 ```
 PresenceGuard/
-  app.py            camera loop, face detection, voice and logging
-  monitor.py        presence states, timers and blink logic
+  app.py            camera loop, display, voice and logging
+  liveness.py       blink, head turn, depth and continuity checks
+  monitor.py        presence states and alert timers
+  phone.py          mobile phone detector
+  report.py         summary of logged events
   test_monitor.py   unit tests
+  assets/           banner and flow diagrams
   requirements.txt  dependencies
-  README.md         documentation
 ```
 
 ## Installation
@@ -77,29 +81,27 @@ Run `python app.py`, type your name, and press `q` in the video window to quit.
 
 ## Testing
 
-Run `python -m unittest` to test the state logic. These tests do not use a camera.
+Run `python -m unittest`. The 8 tests use synthetic face points, not a camera.
 
-Manual checks to perform on your machine:
+In a simulation, one photo of a face on a phone was tilted by up to 45 degrees. The nose measure changed by at most 0.025, while a head turn requires 0.13.
 
-| Check | Expected | Result |
+| Manual check | Expected | Result |
 |---|---|---|
-| Sit normally and blink | CHECKING, then PRESENT | Not yet tested |
+| Blink, then turn as asked | PRESENT | Not yet tested |
+| Show a photo on a phone | PHONE or UNVERIFIED | Not yet tested |
 | Leave the frame for 10 seconds | AWAY alert | Not yet tested |
 | Cover the camera for 10 seconds | CAMERA_OFF alert | Not yet tested |
-| Show a face on a phone screen | PHONE alert | Not yet tested |
-| Show a still photo of a face for 10 seconds | STILL warning | Not yet tested |
+
+The screen shows a `depth` value during the challenge. If a real head turn never passes, lower `MIN_DEPTH` or `TURN` in `liveness.py`.
 
 ## Limitations
 
-- Phone detection can miss a phone held very close, partly out of frame or in poor light. Tablets, monitors and printed photos may not be detected.
-- The first run needs internet to download the phone detection model.
-
-- It detects that a face is present, not whose face it is. The name is the one typed at start.
-- It watches one face from the local webcam only.
-- A replayed video can pass the blink check.
-- Poor light or glasses can cause missed blinks and false warnings.
-- It does not connect to Zoom, Google Meet or Microsoft Teams.
-- Another app may already be using the camera, which can stop it from opening.
+- It does not recognise whose face it is. The name is the one typed at start.
+- A video or live call showing a person who follows the instructions could pass.
+- Someone swapping in a picture very smoothly may stay PRESENT until the next verification.
+- Phone detection can miss some phones. Poor light and glasses can affect blinks.
+- It watches one face from the local webcam and does not connect to meeting apps.
+- The first run needs internet to download the phone model.
 
 ## Privacy and consent
 
