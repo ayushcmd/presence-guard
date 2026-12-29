@@ -3,7 +3,8 @@
 ALERT_DELAY = 10      # seconds a problem must last before the first alert
 PHONE_DELAY = 3       # seconds a face must stay on a phone before the alert
 REPEAT_EVERY = 30     # seconds between repeated alerts
-NO_BLINK_LIMIT = 30   # seconds without a blink before a still-photo warning
+FIRST_BLINK_LIMIT = 10  # seconds a new face has to blink
+NO_BLINK_LIMIT = 15     # seconds without a blink after that
 EAR_CLOSED = 0.21     # eye aspect ratio below this counts as closed
 
 MESSAGES = {
@@ -30,36 +31,42 @@ class PresenceMonitor:
         self.last_alert = None
         self.last_blink = now
         self.eyes_closed = False
+        self.face_since = None
+        self.verified = False
 
     def update(self, now, camera_ok, face_found, ear=None, on_phone=False):
         """Return (finished_episode or None, alert text or None)."""
-        if not camera_ok:
-            state = "CAMERA_OFF"
-            self.last_blink = now
-        elif not face_found:
-            state = "AWAY"
-            self.last_blink = now
-        elif on_phone:
-            state = "PHONE"
-            self.last_blink = now
+        if not camera_ok or not face_found or on_phone:
+            state = ("CAMERA_OFF" if not camera_ok
+                     else "AWAY" if not face_found else "PHONE")
+            # The next face has to prove again that it is live.
+            self.face_since = None
+            self.verified = False
+            self.eyes_closed = False
         else:
+            if self.face_since is None:
+                self.face_since = now
             if ear is not None:
                 if ear < EAR_CLOSED:
                     self.eyes_closed = True
                 elif self.eyes_closed:
                     self.eyes_closed = False
+                    self.verified = True
                     self.last_blink = now
-            state = "STILL" if now - self.last_blink >= NO_BLINK_LIMIT else "PRESENT"
+            if self.verified:
+                state = "STILL" if now - self.last_blink >= NO_BLINK_LIMIT else "PRESENT"
+            else:
+                state = "STILL" if now - self.face_since >= FIRST_BLINK_LIMIT else "CHECKING"
 
         finished = None
         if state != self.state:
-            if self.state != "PRESENT":
+            if self.state not in ("PRESENT", "CHECKING"):
                 finished = (self.state, now - self.since)
             self.state, self.since, self.last_alert = state, now, None
 
         alert = None
         delay = {"STILL": 0, "PHONE": PHONE_DELAY}.get(state, ALERT_DELAY)
-        if state != "PRESENT" and now - self.since >= delay:
+        if state in MESSAGES and now - self.since >= delay:
             if self.last_alert is None or now - self.last_alert >= REPEAT_EVERY:
                 self.last_alert = now
                 alert = MESSAGES[state].format(name=self.name)

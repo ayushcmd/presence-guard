@@ -118,14 +118,15 @@ def main():
                 print(alert)
                 speak(alert)
 
-            color = (0, 180, 0) if monitor.state == "PRESENT" else (0, 0, 255)
+            color = {"PRESENT": (0, 180, 0),
+                     "CHECKING": (0, 165, 255)}.get(monitor.state, (0, 0, 255))
             cv2.putText(frame, f"{name}: {monitor.state}", (20, 40),
                         cv2.FONT_HERSHEY_SIMPLEX, 0.9, color, 2)
             cv2.imshow("PresenceGuard (press q to quit)", frame)
             if cv2.waitKey(30) & 0xFF == ord("q"):
                 break
     finally:
-        if monitor.state != "PRESENT":
+        if monitor.state not in ("PRESENT", "CHECKING"):
             log_event(name, monitor.state, time.monotonic() - monitor.since)
         camera.release()
         cv2.destroyAllWindows()

@@ -21,12 +21,14 @@ class MonitorTests(unittest.TestCase):
         self.assertIn("camera", self.m.update(11, False, False)[1])
 
     def test_no_blink_warns(self):
-        self.assertIn("still photo", self.m.update(30, True, True, 0.3)[1])
+        self.m.update(1, True, True, 0.3)
+        self.assertEqual(self.m.state, "CHECKING")
+        self.assertIn("still photo", self.m.update(11, True, True, 0.3)[1])
 
     def test_blink_resets_timer(self):
         self.m.update(20, True, True, 0.1)
         self.m.update(21, True, True, 0.3)
-        self.assertIsNone(self.m.update(40, True, True, 0.3)[1])
+        self.assertIsNone(self.m.update(35, True, True, 0.3)[1])
 
     def test_face_on_phone(self):
         self.assertIsNone(self.m.update(1, True, True, 0.3, True)[1])

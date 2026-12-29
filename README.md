@@ -22,11 +22,12 @@ To notice these situations automatically, announce them by name, and keep a simp
 
 | State | Meaning | When the alert is spoken |
 |---|---|---|
-| PRESENT | A face is visible | No alert |
+| CHECKING | New face, waiting for a blink | No alert |
+| PRESENT | A face is visible and has blinked | No alert |
 | AWAY | No face in the frame | After 10 seconds |
 | CAMERA_OFF | Frame is dark, frozen or unreadable | After 10 seconds |
 | PHONE | The face is inside a detected mobile phone | After 3 seconds |
-| STILL | Face visible but no blink for 30 seconds | At 30 seconds |
+| STILL | No blink: 10 seconds for a new face, 15 seconds after that | When the limit is reached |
 
 Alerts repeat every 30 seconds while the problem continues. Finished episodes are saved to `logs/events.csv`.
 
@@ -82,11 +83,11 @@ Manual checks to perform on your machine:
 
 | Check | Expected | Result |
 |---|---|---|
-| Sit normally and blink | PRESENT | Not yet tested |
+| Sit normally and blink | CHECKING, then PRESENT | Not yet tested |
 | Leave the frame for 10 seconds | AWAY alert | Not yet tested |
 | Cover the camera for 10 seconds | CAMERA_OFF alert | Not yet tested |
 | Show a face on a phone screen | PHONE alert | Not yet tested |
-| Show a still photo of a face for 30 seconds | STILL warning | Not yet tested |
+| Show a still photo of a face for 10 seconds | STILL warning | Not yet tested |
 
 ## Limitations
 
