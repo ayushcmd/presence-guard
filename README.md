@@ -1,121 +1,134 @@
-![PresenceGuard banner](assets/banner.svg)
+<p align="center">
+  <img src="assets/banner.svg" alt="PresenceGuard" width="100%" />
+</p>
 
-# PresenceGuard
+<p align="center">
+  <img src="https://img.shields.io/badge/Python-3.11-0891b2?style=flat-square&logo=python&logoColor=22d3ee&labelColor=1e293b" alt="Python 3.11" />
+  <img src="https://img.shields.io/badge/OpenCV-4.11-0891b2?style=flat-square&logo=opencv&logoColor=22d3ee&labelColor=1e293b" alt="OpenCV 4.11" />
+  <img src="https://img.shields.io/badge/MediaPipe-0.10.21-0891b2?style=flat-square&logo=mediapipe&logoColor=22d3ee&labelColor=1e293b" alt="MediaPipe 0.10.21" />
+  <img src="https://img.shields.io/badge/NumPy-%3C2.0-0891b2?style=flat-square&logo=numpy&logoColor=22d3ee&labelColor=1e293b" alt="NumPy" />
+  <img src="https://img.shields.io/badge/TFLite-EfficientDet--Lite0-334155?style=flat-square&logo=tensorflow&logoColor=22d3ee&labelColor=1e293b" alt="TensorFlow Lite" />
+  <img src="https://img.shields.io/badge/pyttsx3-2.98-334155?style=flat-square&labelColor=1e293b" alt="pyttsx3 2.98" />
+  <img src="https://img.shields.io/badge/tests-16%20passing-0891b2?style=flat-square&labelColor=1e293b" alt="16 unit tests passing" />
+</p>
 
-A lightweight webcam monitor for online meetings and classes. It checks that a live person is in front of the camera and speaks an alert, using the participant's name, when not.
+PresenceGuard monitors a local webcam feed to verify that a live person is present during online meetings or classes. It combines MediaPipe Face Mesh liveness checks (natural blink, random head turn, and planar homography depth error) with EfficientDet-Lite0 phone detection, offline spoken alerts via `pyttsx3`, and CSV incident logging.
 
-## Author
+## 🎥 Demo
 
-- Name: Ayush Raj
-- Roll number: 24a12res897
-- Email: ayush_24a12res897@iitp.ac.in
-- Program: PBEL Virtual Internship in Artificial Intelligence
-- Internship ID: PBEL/MICR0/2026/007
+Demo recording will be added here shortly.
 
-## Problem statement
+<!-- Drag and drop your MP4 into the GitHub README editor, or replace the line above with a GIF / YouTube link. -->
 
-In online meetings and classes, a participant may switch off the camera, walk away, or place a still picture in front of the camera. A host cannot easily watch for this while presenting.
+## ⚡ Quick Start
 
-## Purpose
+Requires **Python 3.11** and a webcam.
 
-To notice these situations automatically, announce them by name, and keep a simple record of how long each one lasted. The project applies computer vision (week 7 of the internship) to an everyday problem.
+```bash
+python -m venv .venv
 
-## Features
+# Windows
+.venv\Scripts\activate
+# Linux / macOS
+source .venv/bin/activate
 
-| State | Meaning | Spoken alert |
-|---|---|---|
-| CHECKING | Waiting for the liveness challenge | None |
-| PRESENT | Challenge passed | None |
-| UNVERIFIED | Challenge not passed in 15 seconds, possibly a photo | At once |
-| PHONE | Face inside a detected mobile phone | After 3 seconds |
-| AWAY | No face in the frame | After 10 seconds |
-| CAMERA_OFF | Frame is dark, frozen or unreadable | After 10 seconds |
+pip install -r requirements.txt
+```
 
-Alerts repeat every 30 seconds. Finished problem episodes are saved to `logs/events.csv`, and `python report.py` totals them.
+On Linux, install `espeak-ng` for offline speech (`sudo apt install espeak-ng`).
 
-## How it works
+Run the monitor:
 
-![Processing flow](assets/flow.svg)
+```bash
+python app.py
+```
 
-1. **Blink:** look straight and blink. Slow blinks, or blinks while the head is moving, are ignored.
-2. **Head turn:** turn left or right, chosen at random, as shown on screen.
-3. **Depth check:** a homography (flat-surface transform) is fitted between the frontal and turned landmarks. A flat picture fits it closely; a head with depth fits less well.
-4. **Continuity:** a sudden jump or size change of the face restarts verification, as does 30 seconds without a blink.
+Enter a participant name when prompted. Controls inside the webcam window:
 
-## Tech stack
-
-| Tool | Use |
+| Key | Action |
 |---|---|
-| Python 3.11 | Language |
-| OpenCV | Camera, display, homography |
-| MediaPipe | Face landmarks and phone detection (pre-trained) |
-| NumPy | Geometry |
-| pyttsx3 | Offline text to speech |
+| `R` | Restart the liveness challenge (keeps your open-eye baseline) |
+| `Q` | Quit and log any active incident duration |
 
-## Project structure
+Print totals from `logs/events.csv` (standalone, does not load OpenCV or MediaPipe):
 
-```
-PresenceGuard/
-  app.py            camera loop, display, voice and logging
-  liveness.py       blink, head turn, depth and continuity checks
-  monitor.py        presence states and alert timers
-  phone.py          mobile phone detector
-  report.py         summary of logged events
-  test_monitor.py   unit tests
-  assets/           banner and flow diagrams
-  requirements.txt  dependencies
+```bash
+python report.py
 ```
 
-## Installation
+## 🔍 How It Works
 
-1. Install Python 3.11.
-2. Open a terminal in the project folder and create a virtual environment:
-   `python -m venv .venv`
-3. Activate it. Windows: `.venv\Scripts\activate`. Linux or macOS: `source .venv/bin/activate`
-4. Run `pip install -r requirements.txt`
-5. Linux only: `sudo apt install espeak-ng` for the voice.
+![Frame pipeline](assets/flow.svg)
 
-## Usage
+1. **Blink check:** Look toward the camera (`nose` ratio `0.34–0.66`) and blink naturally. Slow blinks (`> 0.8s`) expire cleanly; shaky blinks (`> 0.08` face-width shift) are rejected.
+2. **Head turn:** Turn left or right as prompted at random. A directional HUD bar tracks progress toward `TURN = 0.10`.
+3. **Depth check:** Computes normalized reprojection error from a planar homography between frontal reference landmarks and turned landmarks. Flat surfaces stay near zero; a real 3D head exceeds `MIN_DEPTH = 0.012` for 3 consecutive frames.
+4. **Continuity & phone guard:** Sudden jumps or scale shifts during continuous tracking clear the baseline and restart verification. Brief tracking drops (`> 0.4s`) do not falsely trigger swap resets. Phone detection runs every `0.5s` (`score >= 0.45`) and requires 2 consecutive hits overlapping the nose tip. Re-verification triggers after `30s` without a blink.
 
-Run `python app.py`, type your name, press `R` to retry the liveness check if needed, and press `Q` in the video window to quit.
+## 📊 States & Alerts
 
-## Testing
-
-Run `python -m unittest`. The 16 tests use synthetic face points, not a camera.
-
-In a simulation, one photo of a face on a phone was tilted by up to 35–45 degrees. The nose measure changed by at most 0.057, while a head turn requires 0.10.
-
-| Manual check | Expected | Result |
+| State | Trigger | Alert delay |
 |---|---|---|
-| Blink, then turn as asked | PRESENT | Not yet tested |
-| Show a photo on a phone | PHONE or UNVERIFIED | Not yet tested |
-| Leave the frame for 10 seconds | AWAY alert | Not yet tested |
-| Cover the camera for 10 seconds | CAMERA_OFF alert | Not yet tested |
+| `CHECKING` | Waiting for blink and head turn (`15s` limit) | None |
+| `PRESENT` | Challenge passed | None |
+| `UNVERIFIED` | Challenge not passed within `15s` | Immediate |
+| `PHONE` | Confirmed phone box overlapping nose landmark | `3s` |
+| `AWAY` | No face detected past `1s` grace period | `10s` |
+| `CAMERA_OFF` | Unreadable, dark (`mean < 15`), or frozen (`3s`) feed | `10s` |
 
-The screen shows live `face`, `eye`, `nose`, `turn`, and `depth` feedback with a progress bar during the challenge. Press `R` to restart the challenge at any time. If a real head turn never passes, lower `MIN_DEPTH` or `TURN` in `liveness.py`.
+Active alerts repeat every `30s`. Speech subprocesses do not overlap if a previous alert is still playing.
 
-## Limitations
+## 🗂️ Repository Layout
 
-- It does not recognise whose face it is. The name is the one typed at start.
-- A video or live call showing a person who follows the instructions could pass.
-- Someone swapping in a picture very smoothly may stay PRESENT until the next verification.
-- Phone detection can miss some phones. Poor light and glasses can affect blinks.
-- It watches one face from the local webcam and does not connect to meeting apps.
-- The first run needs internet to download the phone model.
+```text
+presence-guard/
+├── app.py            camera loop, Face Mesh, HUD overlay, speech, CSV logging
+├── liveness.py       EAR blink check, nose turn tracking, homography depth score
+├── monitor.py        state transitions, alert timers, challenge retry
+├── phone.py          EfficientDet-Lite0 cell-phone bounding-box detector
+├── report.py         standalone summary reader for logs/events.csv
+├── test_monitor.py   16 unit tests using synthetic 3D and flat landmark clouds
+├── assets/           banner.svg and flow.svg
+└── requirements.txt  pinned dependencies
+```
 
-## Privacy and consent
+## ✅ Testing
 
-Video is processed on the computer and is not saved or uploaded. Only the name, event type, time and duration are logged. Tell people they are being monitored and get their agreement. Treat alerts as hints, not proof of misconduct.
+```bash
+python -m unittest -v
+```
 
-## Future scope
+16 synthetic unit tests cover blink thresholds, centering bounds, slow/shaky blink rejection, tracking-gap tolerance, flat-picture rejection (tilted up to 35 degrees: max nose shift `0.057`, depth `< 0.001`), real 3D turns, retry handling, and alert timers.
 
-- Screen capture to work alongside Zoom, Google Meet and Microsoft Teams
-- Several participants with name labels read by OCR
-- Official platform integration
-- A report dashboard
+| Manual Check | Expected | Result |
+|---|---|---|
+| Blink, then turn in prompted direction | `PRESENT` | Pending demo |
+| Show a face photo on a phone | `PHONE` or `UNVERIFIED` | Pending demo |
+| Step out of frame for `10s` | `AWAY` alert | Pending demo |
+| Cover camera for `10s` | `CAMERA_OFF` alert | Pending demo |
 
-## References
+If a real head turn consistently stays below threshold on a specific webcam, tune `TURN` or `MIN_DEPTH` in `liveness.py`.
 
-- OpenCV documentation: https://docs.opencv.org
-- MediaPipe: https://github.com/google-ai-edge/mediapipe
-- pyttsx3: https://github.com/nateshmbhat/pyttsx3
+## ⚠️ Limitations
+
+- Verifies liveness only, not identity; the displayed name is entered at launch.
+- A live video call or person mimicking the prompts can still pass.
+- Very smooth swaps to a still photo can remain `PRESENT` until the `30s` re-check.
+- Heavy backlighting, glasses glare, or partial phone occlusion can reduce accuracy.
+- Monitors a single face from the local webcam and does not hook into meeting clients.
+- First launch downloads `efficientdet_lite0.tflite` (~4.6 MB) into the project root (gitignored).
+
+## 🔒 Privacy
+
+Frames are processed strictly in memory and never saved or transmitted. Only the entered name, state, timestamp, and duration are written to `logs/events.csv`. Obtain participant consent before monitoring and treat alerts as signals rather than proof.
+
+## 👤 Author
+
+- **Ayush Raj** (`24a12res897`) — `ayush_24a12res897@iitp.ac.in`
+- PBEL Virtual Internship in Artificial Intelligence (`PBEL/MICR0/2026/007`)
+
+## 📚 References
+
+- [OpenCV Documentation](https://docs.opencv.org)
+- [MediaPipe](https://github.com/google-ai-edge/mediapipe)
+- [pyttsx3](https://github.com/nateshmbhat/pyttsx3)

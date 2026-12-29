@@ -1,1 +1,16 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 220" width="900" font-family="Segoe UI, Arial, sans-serif" text-anchor="middle" fill="#ffffff"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f46e5"/><stop offset=".5" stop-color="#db2777"/><stop offset="1" stop-color="#f59e0b"/></linearGradient></defs><rect width="900" height="220" rx="20" fill="url(#g)"/><text x="450" y="105" font-size="56" font-weight="bold">PresenceGuard</text><text x="450" y="148" font-size="20">Webcam presence and liveness monitor for online meetings</text><text x="450" y="188" font-size="15">Ayush Raj | 24a12res897 | PBEL Virtual Internship in AI</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 150" width="960" height="150" font-family="Segoe UI, Helvetica Neue, Arial, sans-serif">
+  <rect width="960" height="150" rx="8" fill="#111827" stroke="#334155" stroke-width="1"/>
+  <rect x="0" y="0" width="5" height="150" rx="2" fill="#0891b2"/>
+
+  <g stroke="#334155" stroke-width="1" opacity="0.9">
+    <line x1="870" y1="36" x2="924" y2="36"/>
+    <line x1="890" y1="52" x2="924" y2="52"/>
+    <line x1="904" y1="68" x2="924" y2="68"/>
+    <circle cx="854" cy="36" r="2.5" fill="#22d3ee" stroke="none"/>
+  </g>
+
+  <text x="38" y="64" font-size="38" font-weight="700" fill="#f1f5f9" letter-spacing="-0.5">PresenceGuard</text>
+  <text x="38" y="96" font-size="16" fill="#94a3b8">Local webcam presence monitor with blink, head-turn depth, and phone-spoof checks</text>
+  <text x="38" y="124" font-size="12" fill="#67e8f9" font-family="Consolas, SFMono-Regular, monospace">Real-time CV liveness verification</text>
+  <text x="924" y="124" text-anchor="end" font-size="12" fill="#64748b" font-family="Consolas, SFMono-Regular, monospace">ayushcmd/presence-guard</text>
+</svg>
