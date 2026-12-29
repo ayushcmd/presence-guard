@@ -25,6 +25,7 @@ To notice these situations automatically, announce them by name, and keep a simp
 | PRESENT | A face is visible | No alert |
 | AWAY | No face in the frame | After 10 seconds |
 | CAMERA_OFF | Frame is dark, frozen or unreadable | After 10 seconds |
+| PHONE | The face is inside a detected mobile phone | After 3 seconds |
 | STILL | Face visible but no blink for 30 seconds | At 30 seconds |
 
 Alerts repeat every 30 seconds while the problem continues. Finished episodes are saved to `logs/events.csv`.
@@ -44,7 +45,7 @@ The eye aspect ratio compares the height of an eye with its width. It drops when
 |---|---|
 | Python 3.11 | Language |
 | OpenCV | Camera capture and display |
-| MediaPipe | Face landmarks (pre-trained model, no training needed) |
+| MediaPipe | Face landmarks and phone detection (EfficientDet-Lite0, pre-trained) |
 | NumPy | Frame checks |
 | pyttsx3 | Offline text to speech |
 | csv (standard library) | Event log |
@@ -84,9 +85,13 @@ Manual checks to perform on your machine:
 | Sit normally and blink | PRESENT | Not yet tested |
 | Leave the frame for 10 seconds | AWAY alert | Not yet tested |
 | Cover the camera for 10 seconds | CAMERA_OFF alert | Not yet tested |
+| Show a face on a phone screen | PHONE alert | Not yet tested |
 | Show a still photo of a face for 30 seconds | STILL warning | Not yet tested |
 
 ## Limitations
+
+- Phone detection can miss a phone held very close, partly out of frame or in poor light. Tablets, monitors and printed photos may not be detected.
+- The first run needs internet to download the phone detection model.
 
 - It detects that a face is present, not whose face it is. The name is the one typed at start.
 - It watches one face from the local webcam only.

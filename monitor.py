@@ -1,6 +1,7 @@
 """Presence logic, kept free of camera code so it can be tested."""
 
 ALERT_DELAY = 10      # seconds a problem must last before the first alert
+PHONE_DELAY = 3       # seconds a face must stay on a phone before the alert
 REPEAT_EVERY = 30     # seconds between repeated alerts
 NO_BLINK_LIMIT = 30   # seconds without a blink before a still-photo warning
 EAR_CLOSED = 0.21     # eye aspect ratio below this counts as closed
@@ -8,6 +9,7 @@ EAR_CLOSED = 0.21     # eye aspect ratio below this counts as closed
 MESSAGES = {
     "CAMERA_OFF": "{name}, the camera appears to be off or frozen",
     "AWAY": "{name} is not visible on the screen",
+    "PHONE": "{name}, a face is being shown on a phone screen",
     "STILL": "{name} is possibly inactive. It may be a still photo",
 }
 
@@ -29,13 +31,16 @@ class PresenceMonitor:
         self.last_blink = now
         self.eyes_closed = False
 
-    def update(self, now, camera_ok, face_found, ear=None):
+    def update(self, now, camera_ok, face_found, ear=None, on_phone=False):
         """Return (finished_episode or None, alert text or None)."""
         if not camera_ok:
             state = "CAMERA_OFF"
             self.last_blink = now
         elif not face_found:
             state = "AWAY"
+            self.last_blink = now
+        elif on_phone:
+            state = "PHONE"
             self.last_blink = now
         else:
             if ear is not None:
@@ -53,7 +58,7 @@ class PresenceMonitor:
             self.state, self.since, self.last_alert = state, now, None
 
         alert = None
-        delay = 0 if state == "STILL" else ALERT_DELAY
+        delay = {"STILL": 0, "PHONE": PHONE_DELAY}.get(state, ALERT_DELAY)
         if state != "PRESENT" and now - self.since >= delay:
             if self.last_alert is None or now - self.last_alert >= REPEAT_EVERY:
                 self.last_alert = now

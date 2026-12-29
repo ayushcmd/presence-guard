@@ -28,6 +28,11 @@ class MonitorTests(unittest.TestCase):
         self.m.update(21, True, True, 0.3)
         self.assertIsNone(self.m.update(40, True, True, 0.3)[1])
 
+    def test_face_on_phone(self):
+        self.assertIsNone(self.m.update(1, True, True, 0.3, True)[1])
+        self.assertIn("phone", self.m.update(4, True, True, 0.3, True)[1])
+        self.assertEqual(self.m.state, "PHONE")
+
     def test_eye_ratio(self):
         points = [(0, 0), (1, 1), (2, 1), (3, 0), (2, -1), (1, -1)]
         self.assertAlmostEqual(eye_aspect_ratio(points), 2 / 3)
